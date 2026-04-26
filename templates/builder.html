@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block title %}{% if resume %}Edit{% else %}New{% endif %} Resume — Resume Builder{% endblock %}
+{% block body_class %}builder-page{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/builder.css') }}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Hidden meta for JS -->
+<div id="resume-meta"
+     data-resume-id="{{ resume_id or '' }}"
+     style="display:none"></div>
+<script id="resume-data-script" type="application/json">
+  {{ resume.to_dict()|tojson if resume else '{}' }}
+</script>
+
+<div class="builder-app">
+  <!-- ── SIDEBAR ── -->
+  <aside class="builder-sidebar">
+    <div class="sb-top">
+      <div class="sb-top-left">
+        <a href="{{ url_for('resume.index') }}" class="sb-logo">Resume<span>.</span>Build</a>
+        <a href="{{ url_for('resume.dashboard') }}" class="sb-back">← Dashboard</a>
+      </div>
+      <div class="sb-top-right">
+        <div class="sb-save-status" id="save-status">All changes saved</div>
+        <a href="{{ url_for('auth.logout') }}" class="sb-logout">Logout</a>
+      </div>
+    </div>
+
+    <div class="sb-tabs">
+      <button class="sb-tab active" data-tab="personal">Personal</button>
+      <button class="sb-tab" data-tab="experience">Experience</button>
+      <button class="sb-tab" data-tab="education">Education</button>
+      <button class="sb-tab" data-tab="skills">Skills</button>
+      <button class="sb-tab" data-tab="projects">Projects</button>
+      <button class="sb-tab" data-tab="design">Design</button>
+    </div>
+
+    <div class="sb-panels">
+      <!-- PERSONAL -->
+      <div class="sb-panel active" id="panel-personal">
+        <div class="sb-title-row">
+          <label class="sb-field-label">Resume Title</label>
+          <input type="text" id="r-title" class="sb-input" placeholder="My Resume" oninput="markDirty()">
+        </div>
+        <label class="sb-field-label">Full Name</label>
+        <input type="text" id="r-name" class="sb-input" placeholder="Alex Johnson" oninput="markDirty()">
+        <label class="sb-field-label">Job Title</label>
+        <input type="text" id="r-role" class="sb-input" placeholder="Software Engineer" oninput="markDirty()">
+        <div class="sb-row2">
+          <div><label class="sb-field-label">Email</label>
+            <input type="email" id="r-email" class="sb-input" placeholder="alex@email.com" oninput="markDirty()"></div>
+          <div><label class="sb-field-label">Phone</label>
+            <input type="tel" id="r-phone" class="sb-input" placeholder="+1 555 0001" oninput="markDirty()"></div>
+        </div>
+        <div class="sb-row2">
+          <div><label class="sb-field-label">Location</label>
+            <input type="text" id="r-location" class="sb-input" placeholder="New York, NY" oninput="markDirty()"></div>
+          <div><label class="sb-field-label">Website / LinkedIn</label>
+            <input type="text" id="r-website" class="sb-input" placeholder="linkedin.com/in/you" oninput="markDirty()"></div>
+        </div>
+        <label class="sb-field-label">Professional Summary</label>
+        <textarea id="r-summary" class="sb-textarea" rows="4"
+                  placeholder="2–3 sentences about your background and goals..." oninput="markDirty()"></textarea>
+      </div>
+
+      <!-- EXPERIENCE -->
+      <div class="sb-panel" id="panel-experience">
+        <div class="sb-section-header">
+          Work Experience
+          <button class="sb-add-btn" onclick="addEntry('exp')">+ Add</button>
+        </div>
+        <div id="exp-list" class="entry-list"></div>
+      </div>
+
+      <!-- EDUCATION -->
+      <div class="sb-panel" id="panel-education">
+        <div class="sb-section-header">
+          Education
+          <button class="sb-add-btn" onclick="addEntry('edu')">+ Add</button>
+        </div>
+        <div id="edu-list" class="entry-list"></div>
+      </div>
+
+      <!-- SKILLS -->
+      <div class="sb-panel" id="panel-skills">
+
+        <!-- Technical Skills -->
+        <div class="sb-section-header">
+          <span class="skill-cat-icon tech-icon">⌨</span> Technical Skills
+        </div>
+        <div class="skills-cloud" id="tech-skills-cloud"></div>
+        <div class="skill-add-row">
+          <input type="text" id="tech-skill-input" class="sb-input"
+                 placeholder="e.g. Python, React, SQL…"
+                 onkeydown="if(event.key==='Enter')addSkill('tech')">
+          <button class="sb-add-btn" onclick="addSkill('tech')">Add</button>
+        </div>
+
+        <!-- Soft Skills -->
+        <div class="sb-section-header" style="margin-top:20px">
+          <span class="skill-cat-icon soft-icon">✦</span> Soft Skills
+        </div>
+        <div class="skills-cloud" id="soft-skills-cloud"></div>
+        <div class="skill-add-row">
+          <input type="text" id="soft-skill-input" class="sb-input"
+                 placeholder="e.g. Leadership, Communication…"
+                 onkeydown="if(event.key==='Enter')addSkill('soft')">
+          <button class="sb-add-btn" onclick="addSkill('soft')">Add</button>
+        </div>
+
+        <!-- Certifications -->
+        <div class="sb-section-header" style="margin-top:20px">
+          Certifications
+          <button class="sb-add-btn" onclick="addEntry('cert')">+ Add</button>
+        </div>
+        <div id="cert-list" class="entry-list"></div>
+      </div>
+
+      <!-- PROJECTS -->
+      <div class="sb-panel" id="panel-projects">
+        <div class="sb-section-header">
+          Projects
+          <button class="sb-add-btn" onclick="addEntry('proj')">+ Add</button>
+        </div>
+        <p class="sb-hint">Add personal, academic, or professional projects that showcase your work.</p>
+        <div id="proj-list" class="entry-list"></div>
+      </div>
+
+      <!-- DESIGN -->
+      <div class="sb-panel" id="panel-design">
+        <div class="sb-section-header">Template</div>
+        <div class="tpl-grid">
+          <div class="tpl-opt active" data-tpl="classic" onclick="setTemplate('classic',this)">
+            <div class="tpl-thumb tpl-classic">
+              <div class="tt-header"></div>
+              <div class="tt-body">
+                <div class="tt-left">
+                  <div class="tt-line s"></div><div class="tt-accent"></div>
+                  <div class="tt-line"></div><div class="tt-line s"></div>
+                </div>
+                <div class="tt-right">
+                  <div class="tt-accent"></div><div class="tt-line"></div>
+                  <div class="tt-line s"></div><div class="tt-accent" style="margin-top:6px"></div>
+                  <div class="tt-line"></div><div class="tt-line"></div>
+                </div>
+              </div>
+            </div>
+            <span>Classic</span>
+          </div>
+          <div class="tpl-opt" data-tpl="modern" onclick="setTemplate('modern',this)">
+            <div class="tpl-thumb tpl-modern">
+              <div class="tt-stripe"></div>
+              <div class="tt-avatar"></div>
+              <div class="tt-line"></div><div class="tt-line s"></div>
+              <div class="tt-accent"></div>
+              <div class="tt-line"></div><div class="tt-line"></div>
+              <div class="tt-accent" style="margin-top:6px"></div>
+              <div class="tt-line"></div>
+            </div>
+            <span>Modern</span>
+          </div>
+          <div class="tpl-opt" data-tpl="minimal" onclick="setTemplate('minimal',this)">
+            <div class="tpl-thumb tpl-minimal">
+              <div class="tt-big-text">Aa</div>
+              <div class="tt-rule"></div>
+              <div class="tt-line"></div><div class="tt-line s"></div>
+              <div class="tt-rule" style="margin-top:6px"></div>
+              <div class="tt-line"></div><div class="tt-line"></div>
+              <div class="tt-line s"></div>
+            </div>
+            <span>Minimal</span>
+          </div>
+        </div>
+
+        <div class="sb-section-header" style="margin-top:18px">Accent Color</div>
+        <div class="color-palette">
+          <div class="cp-dot active" style="background:#c84b31" data-color="#c84b31" onclick="setAccent('#c84b31',this)"></div>
+          <div class="cp-dot" style="background:#2d6a4f" data-color="#2d6a4f" onclick="setAccent('#2d6a4f',this)"></div>
+          <div class="cp-dot" style="background:#185FA5" data-color="#185FA5" onclick="setAccent('#185FA5',this)"></div>
+          <div class="cp-dot" style="background:#6b3fa0" data-color="#6b3fa0" onclick="setAccent('#6b3fa0',this)"></div>
+          <div class="cp-dot" style="background:#b8860b" data-color="#b8860b" onclick="setAccent('#b8860b',this)"></div>
+          <div class="cp-dot" style="background:#1a1a2e" data-color="#1a1a2e" onclick="setAccent('#1a1a2e',this)"></div>
+          <input type="color" id="custom-color" value="#c84b31"
+                 title="Custom color" oninput="setAccent(this.value,null)"
+                 style="width:28px;height:28px;border-radius:50%;border:2px solid #ddd;cursor:pointer;padding:0">
+        </div>
+
+        <div class="sb-section-header" style="margin-top:18px">Font Scale</div>
+        <div class="slider-row">
+          <input type="range" id="font-scale" min="85" max="115" value="100"
+                 oninput="setFontScale(this.value)">
+          <span id="font-scale-label" class="slider-label">100%</span>
+        </div>
+      </div>
+    </div><!-- /sb-panels -->
+
+    <div class="sb-actions">
+      <button class="btn btn-outline" onclick="saveNow()">Save</button>
+      <button class="btn btn-primary" onclick="downloadServerPDF()" id="pdf-btn">↓ Download PDF</button>
+    </div>
+  </aside>
+
+  <!-- ── PREVIEW ── -->
+  <div class="builder-preview">
+    <div class="preview-bar">
+      <span class="preview-label">Live Preview</span>
+      <div class="zoom-row">
+        <button class="zoom-btn" onclick="zoom(-10)">−</button>
+        <span id="zoom-label" class="zoom-lbl">75%</span>
+        <button class="zoom-btn" onclick="zoom(+10)">+</button>
+      </div>
+    </div>
+    <div class="preview-scroll" id="preview-scroll">
+      <div class="resume-wrap" id="resume-wrap" style="transform:scale(0.75)">
+        <div class="resume-doc classic" id="resume-doc"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/builder.js') }}"></script>
+{% endblock %}

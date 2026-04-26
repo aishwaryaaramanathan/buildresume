@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Resume Builder — Create Professional Resumes Free{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">Free · No account required to preview</div>
+    <h1 class="hero-title">Build a resume that<br><em>gets you hired.</em></h1>
+    <p class="hero-sub">Create a polished, professional resume in minutes. Choose from beautiful templates, fill in your details, and download as PDF — no design skills needed.</p>
+    <div class="hero-actions">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Get Started Free</a>
+      <a href="{{ url_for('auth.login') }}"    class="btn btn-ghost btn-lg">Sign In</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="resume-mockup">
+      <div class="rm-header"></div>
+      <div class="rm-body">
+        <div class="rm-left">
+          <div class="rm-block"></div>
+          <div class="rm-line s"></div>
+          <div class="rm-line"></div>
+          <div class="rm-line s"></div>
+          <div class="rm-line"></div>
+          <div class="rm-line m"></div>
+        </div>
+        <div class="rm-right">
+          <div class="rm-accent-line"></div>
+          <div class="rm-line"></div>
+          <div class="rm-line m"></div>
+          <div class="rm-line s"></div>
+          <div class="rm-accent-line" style="margin-top:10px"></div>
+          <div class="rm-line"></div>
+          <div class="rm-line"></div>
+          <div class="rm-line m"></div>
+          <div class="rm-accent-line" style="margin-top:10px"></div>
+          <div class="rm-line"></div>
+          <div class="rm-line m"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <div class="container">
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feat-icon">✦</div>
+        <h3>3 Professional Templates</h3>
+        <p>Classic, Modern, and Minimal layouts designed to impress hiring managers in any industry.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">◈</div>
+        <h3>Real-Time Preview</h3>
+        <p>See your resume update live as you type. What you see is exactly what you get.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">⬡</div>
+        <h3>PDF Download</h3>
+        <p>Export a print-ready PDF instantly. Share it anywhere, anytime — perfectly formatted.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">◎</div>
+        <h3>Save & Edit Later</h3>
+        <p>Your resumes are saved to your account. Come back and update them whenever you need.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="container text-center">
+    <h2>Ready to land your dream job?</h2>
+    <p class="cta-sub">Join thousands of job seekers who built their resume with us.</p>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Create My Resume →</a>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <span class="nav-logo">Resume<span>.</span>Build</span>
+    <span class="footer-copy">Built with Flask &amp; jsPDF</span>
+  </div>
+</footer>
+{% endblock %}

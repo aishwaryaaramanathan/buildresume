@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}My Resumes — Resume Builder{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+  <div class="dash-header">
+    <div>
+      <h1 class="dash-title">My Resumes</h1>
+      <p class="dash-sub">{{ resumes|length }} resume{{ 's' if resumes|length != 1 else '' }} saved</p>
+    </div>
+    <a href="{{ url_for('resume.builder_new') }}" class="btn btn-primary">+ New Resume</a>
+  </div>
+
+  {% if not resumes %}
+    <div class="empty-state">
+      <div class="empty-icon">◈</div>
+      <h2>No resumes yet</h2>
+      <p>Create your first resume in minutes — just fill in your details and download as PDF.</p>
+      <a href="{{ url_for('resume.builder_new') }}" class="btn btn-primary btn-lg">Create My First Resume</a>
+    </div>
+  {% else %}
+    <div class="resume-grid">
+      {% for res in resumes %}
+        <div class="resume-card" style="--ac: {{ res.accent_color or '#c84b31' }}">
+          <div class="rc-preview">
+            <div class="rc-thumb rc-{{ res.template or 'classic' }}">
+              <div class="rct-header"></div>
+              <div class="rct-lines">
+                <div class="rct-line"></div>
+                <div class="rct-line s"></div>
+                <div class="rct-accent"></div>
+                <div class="rct-line"></div>
+                <div class="rct-line m"></div>
+              </div>
+            </div>
+          </div>
+          <div class="rc-info">
+            <div class="rc-title">{{ res.title or 'Untitled Resume' }}</div>
+            <div class="rc-meta">
+              <span class="badge badge-{{ res.template }}">{{ res.template|title }}</span>
+              <span class="rc-date">Updated {{ res.updated_at.strftime('%b %d, %Y') }}</span>
+            </div>
+            {% if res.full_name %}<div class="rc-name">{{ res.full_name }}</div>{% endif %}
+            {% if res.job_title %}<div class="rc-role">{{ res.job_title }}</div>{% endif %}
+          </div>
+          <div class="rc-actions">
+            <a href="{{ url_for('resume.builder_edit', resume_id=res.id) }}"
+               class="btn btn-sm btn-outline">Edit</a>
+            <a href="{{ url_for('api.download_pdf', resume_id=res.id) }}"
+               class="btn btn-sm btn-ghost" id="dl-{{ res.id }}"
+               onclick="triggerPDF(event, {{ res.id }})">↓ PDF</a>
+            <form method="POST"
+                  action="{{ url_for('resume.delete_resume', resume_id=res.id) }}"
+                  class="inline-form"
+                  onsubmit="return confirm('Delete this resume permanently?')">
+              <button type="submit" class="btn btn-sm btn-danger-ghost">Delete</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<script>
+async function triggerPDF(e, resumeId) {
+  e.preventDefault();
+  const btn = document.getElementById('dl-' + resumeId);
+  btn.textContent = 'Generating…';
+  btn.style.opacity = '0.6';
+  try {
+    const r = await fetch(`/api/resumes/${resumeId}/pdf`, {method:'POST'});
+    const d = await r.json();
+    if (d.ok) {
+      window.location.href = `/api/resumes/${resumeId}/download`;
+    } else {
+      alert('PDF generation failed: ' + d.error);
+    }
+  } catch(err) {
+    alert('Network error. Please try again.');
+  } finally {
+    btn.textContent = '↓ PDF';
+    btn.style.opacity = '1';
+  }
+}
+</script>
+{% endblock %}
